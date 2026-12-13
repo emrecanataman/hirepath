@@ -4,9 +4,11 @@ import Dialog from './components/Dialog'
 import { loadApplications, localDate, STORAGE_KEY, validateBackup } from './applicationData'
 import { labelFor, platformOptions, statusOptions, workModelOptions } from './constants/options'
 import './styles.css'
+import './redesign.css'
 
 const dateFormatter = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' })
 const displayDate = (value) => dateFormatter.format(new Date(`${value}T12:00:00`))
+const currentYear = new Date().getFullYear()
 
 function initialTheme() {
   try {
@@ -15,7 +17,7 @@ function initialTheme() {
   } catch {
     // Depolama kapalıysa sistem tercihiyle devam edilir.
   }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  return 'light'
 }
 
 function Status({ value }) {
@@ -191,12 +193,12 @@ function App() {
     <header className="site-header">
       <div className="shell header-inner">
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true">H</span><span>HirePath</span>
+          <img className="brand-mark" src="/logo.svg" alt="" width="40" height="40" /><span>HirePath</span>
         </div>
         <div className="header-actions">
           <button type="button" className="button secondary theme-button" onClick={changeTheme}
             aria-label={`${theme === 'light' ? 'Koyu' : 'Açık'} temaya geç`} aria-pressed={theme === 'dark'}>
-            {theme === 'light' ? 'Koyu tema' : 'Açık tema'}
+            {theme === 'light' ? <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 15.7A8.5 8.5 0 0 1 8.3 4a8.5 8.5 0 1 0 11.7 11.7Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg> : <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.8"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>}
           </button>
           <button type="button" className="button primary" onClick={() => setDialog({ type: 'form' })}
             disabled={Boolean(storageError)}>+ Yeni Başvuru</button>
@@ -264,8 +266,8 @@ function App() {
       </section>
     </main>
     <footer className="site-footer"><div className="shell footer-inner">
-      <span>HirePath · Eğitim ve portföy projesi</span>
-      <a href="https://github.com/emrecanataman/hirepath" target="_blank" rel="noopener noreferrer">GitHub deposu</a>
+      <span>© {currentYear} HirePath. Tüm hakları saklıdır.</span>
+      <a href="https://github.com/emrecanataman/hirepath" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.71c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.1-1.46-1.1-1.46-.91-.62.07-.61.07-.61 1 .07 1.52 1.03 1.52 1.03.89 1.52 2.33 1.08 2.9.83.09-.64.35-1.08.63-1.33-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02A9.6 9.6 0 0 1 12 6.98c.85 0 1.7.11 2.5.34 1.9-1.29 2.74-1.02 2.74-1.02.55 1.37.2 2.39.1 2.64.64.7 1.02 1.59 1.02 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.91.68 1.84v2.62c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>Kaynak kod</a>
     </div></footer>
     {dialog?.type === 'form' && <Dialog title={dialog.application ? 'Başvuruyu düzenle' : 'Yeni başvuru'}
       onClose={() => setDialog(null)} className="form-dialog">
