@@ -2,7 +2,7 @@
 
 HirePath, iş başvurularını kaydetmek ve başvuru sürecini tek ekrandan takip etmek için geliştirilmiş bir frontend uygulamasıdır. Amaç; şirket, pozisyon, başvuru tarihi ve durum gibi bilgileri düzenli tutmayı kolaylaştırmaktır.
 
-**Canlı uygulama:** Yayın bağlantısı henüz eklenmedi.
+**Canlı uygulama:** [hirepath-tr.netlify.app](https://hirepath-tr.netlify.app/)
 
 **GitHub deposu:** [github.com/emrecanataman/hirepath](https://github.com/emrecanataman/hirepath)
 
