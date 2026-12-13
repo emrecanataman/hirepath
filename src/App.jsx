@@ -64,6 +64,10 @@ function App() {
   const [storageError, setStorageError] = useState(initial.error)
   const [theme, setTheme] = useState('light')
   const [dialog, setDialog] = useState(null)
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [workModelFilter, setWorkModelFilter] = useState('')
+  const [sortOrder, setSortOrder] = useState('newest')
 
   function saveApplications(next) {
     if (storageError) return false
@@ -94,6 +98,32 @@ function App() {
     onDelete: (application) => setDialog({ type: 'delete', application }),
   }
 
+  // Özet tüm kayıtlardan hesaplanır; filtreler yalnızca görünür listeyi etkiler.
+  const stats = {
+    total: applications.length,
+    waiting: applications.filter(({ status }) => status === 'applied' || status === 'reviewing').length,
+    interview: applications.filter(({ status }) => status === 'interview').length,
+    offer: applications.filter(({ status }) => status === 'offer').length,
+    rejected: applications.filter(({ status }) => status === 'rejected').length,
+  }
+  const query = search.trim().toLocaleLowerCase('tr-TR')
+  const visibleApplications = applications
+    .filter((application) => (
+      (!query || `${application.company} ${application.position}`.toLocaleLowerCase('tr-TR').includes(query)) &&
+      (!statusFilter || application.status === statusFilter) &&
+      (!workModelFilter || application.workModel === workModelFilter)
+    ))
+    .sort((a, b) => sortOrder === 'newest'
+      ? b.applicationDate.localeCompare(a.applicationDate)
+      : a.applicationDate.localeCompare(b.applicationDate))
+
+  function clearFilters() {
+    setSearch('')
+    setStatusFilter('')
+    setWorkModelFilter('')
+    setSortOrder('newest')
+  }
+
   return <div className="app" data-theme={theme}>
     <a className="skip-link" href="#main">Ana içeriğe geç</a>
     <header className="site-header"><div className="shell header-inner">
@@ -106,11 +136,11 @@ function App() {
     <main id="main" className="shell main-content">
       <div className="page-heading"><div><h1>Başvurularım</h1><p>İş arama sürecinizi tek yerden takip edin.</p></div><span className="stage-label">Tasarım önizlemesi · Aşama 01</span></div>
       {storageError && <p className="app-error" role="alert">{storageError}</p>}
-      <section className="summary" aria-label="Başvuru özeti"><div><span>Toplam Başvuru</span><strong>5</strong></div><div><span>Yanıt Bekleyen</span><strong>2</strong></div><div><span>Mülakat</span><strong>1</strong></div><div><span>Teklif Alınan</span><strong>1</strong></div><div><span>Olumsuz Sonuçlanan</span><strong>1</strong></div></section>
+      <section className="summary" aria-label="Başvuru özeti"><div><span>Toplam Başvuru</span><strong>{stats.total}</strong></div><div><span>Yanıt Bekleyen</span><strong>{stats.waiting}</strong></div><div><span>Mülakat</span><strong>{stats.interview}</strong></div><div><span>Teklif Alınan</span><strong>{stats.offer}</strong></div><div><span>Olumsuz Sonuçlanan</span><strong>{stats.rejected}</strong></div></section>
       <section className="applications-section" aria-labelledby="list-heading">
         <div className="section-heading"><div><h2 id="list-heading">Başvuru listesi</h2><p>Örnek başvurular tasarım incelemesi içindir.</p></div><div className="data-actions"><button type="button" className="button text-button" disabled>JSON içe aktar</button><button type="button" className="button text-button" disabled>JSON dışa aktar</button></div></div>
-        <div className="filters"><label className="field search-field">Şirket veya pozisyon ara<input type="search" placeholder="Örn. React geliştirici" disabled /></label><label className="field">Durum<select disabled><option>Tüm durumlar</option></select></label><label className="field">Çalışma modeli<select disabled><option>Tüm modeller</option></select></label><label className="field">Tarihe göre sırala<select disabled><option>En yeni önce</option></select></label><button type="button" className="button text-button clear-button" disabled>Temizle</button></div>
-        {applications.length ? <ApplicationList applications={applications} actions={actions} /> : <div className="empty-state"><h3>Henüz başvuru yok</h3><p>İlk başvurunuzu ekleyerek takibe başlayın.</p><button type="button" className="button primary" onClick={() => setDialog({ type: 'form' })} disabled={Boolean(storageError)}>Yeni Başvuru</button></div>}
+        <div className="filters"><label className="field search-field">Şirket veya pozisyon ara<input type="search" placeholder="Örn. React geliştirici" value={search} onChange={(event) => setSearch(event.target.value)} /></label><label className="field">Durum<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="">Tüm durumlar</option>{statusOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><label className="field">Çalışma modeli<select value={workModelFilter} onChange={(event) => setWorkModelFilter(event.target.value)}><option value="">Tüm modeller</option>{workModelOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><label className="field">Tarihe göre sırala<select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}><option value="newest">En yeni önce</option><option value="oldest">En eski önce</option></select></label><button type="button" className="button text-button clear-button" onClick={clearFilters}>Temizle</button></div>
+        {visibleApplications.length ? <ApplicationList applications={visibleApplications} actions={actions} /> : <div className="empty-state"><h3>{applications.length ? 'Eşleşen başvuru bulunamadı' : 'Henüz başvuru yok'}</h3><p>{applications.length ? 'Arama terimini veya filtreleri değiştirmeyi deneyin.' : 'İlk başvurunuzu ekleyerek takibe başlayın.'}</p>{!applications.length && <button type="button" className="button primary" onClick={() => setDialog({ type: 'form' })} disabled={Boolean(storageError)}>Yeni Başvuru</button>}</div>}
       </section>
     </main>
     <footer className="site-footer"><div className="shell footer-inner"><span>HirePath · Eğitim ve portföy projesi</span><span>GitHub bağlantısı yayınlandığında eklenecek.</span></div></footer>
