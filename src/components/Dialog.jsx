@@ -7,10 +7,11 @@ export default function Dialog({ title, onClose, children, className = '' }) {
 
   useEffect(() => {
     const dialog = dialogRef.current
+    const opener = openerRef.current
     dialog.showModal()
     return () => {
       dialog.close()
-      openerRef.current?.focus()
+      opener?.focus()
     }
   }, [])
 
