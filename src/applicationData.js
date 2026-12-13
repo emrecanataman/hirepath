@@ -67,6 +67,6 @@ export function loadApplications() {
     const raw = localStorage.getItem(STORAGE_KEY)
     return { applications: raw === null ? [] : validateBackup(JSON.parse(raw)), error: '' }
   } catch {
-    return { applications: [], error: 'Kayıtlı başvurular okunamadı. Veriler korunuyor; bu oturumda değişiklik yapmayın.' }
+    return { applications: [], error: 'Kayıtlı başvurular okunamadı. Veriler korunuyor; geçerli bir JSON yedeğini onaylayarak geri yükleyebilirsiniz.' }
   }
 }

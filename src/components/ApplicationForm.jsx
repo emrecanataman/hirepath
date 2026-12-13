@@ -17,7 +17,7 @@ function Field({ name, label, required, error, children }) {
 
 function SelectField({ name, label, options, value, error, onChange, required = false }) {
   return <Field name={name} label={label} required={required} error={error}>
-    <select id={name} name={name} value={value} onChange={onChange} aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined}>
+    <select id={name} name={name} value={value} onChange={onChange} required={required} aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined}>
       {options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
     </select>
   </Field>
@@ -49,13 +49,13 @@ export default function ApplicationForm({ application, onClose, onSave }) {
       <p className="form-note">* Zorunlu alanlar</p>
       <div className="form-grid">
         <Field name="company" label="Şirket adı" required error={errors.company}>
-          <input id="company" name="company" value={values.company} onChange={change} aria-invalid={Boolean(errors.company)} aria-describedby={errors.company ? 'company-error' : undefined} />
+          <input id="company" name="company" value={values.company} onChange={change} required aria-invalid={Boolean(errors.company)} aria-describedby={errors.company ? 'company-error' : undefined} />
         </Field>
         <Field name="position" label="Pozisyon adı" required error={errors.position}>
-          <input id="position" name="position" value={values.position} onChange={change} aria-invalid={Boolean(errors.position)} aria-describedby={errors.position ? 'position-error' : undefined} />
+          <input id="position" name="position" value={values.position} onChange={change} required aria-invalid={Boolean(errors.position)} aria-describedby={errors.position ? 'position-error' : undefined} />
         </Field>
         <Field name="applicationDate" label="Başvuru tarihi" required error={errors.applicationDate}>
-          <input id="applicationDate" name="applicationDate" type="date" value={values.applicationDate} onChange={change} aria-invalid={Boolean(errors.applicationDate)} aria-describedby={errors.applicationDate ? 'applicationDate-error' : undefined} />
+          <input id="applicationDate" name="applicationDate" type="date" value={values.applicationDate} onChange={change} required aria-invalid={Boolean(errors.applicationDate)} aria-describedby={errors.applicationDate ? 'applicationDate-error' : undefined} />
         </Field>
         <SelectField name="status" label="Başvuru durumu" required options={statusOptions} value={values.status} error={errors.status} onChange={change} />
         <Field name="location" label="Lokasyon" error={errors.location}>

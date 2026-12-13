@@ -81,11 +81,12 @@ function App() {
   const [workModelFilter, setWorkModelFilter] = useState('')
   const [sortOrder, setSortOrder] = useState('newest')
 
-  function saveApplications(next) {
-    if (storageError) return false
+  function saveApplications(next, isRecovery = false) {
+    if (storageError && !isRecovery) return false
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
       setApplications(next)
+      setStorageError('')
       return true
     } catch {
       setStorageError('Değişiklik kaydedilemedi. Tarayıcı depolama alanını kontrol edin.')
@@ -177,7 +178,8 @@ function App() {
   }
 
   function importBackup(data) {
-    if (saveApplications(data)) {
+    // Yalnızca doğrulanmış ve onaylanmış yedek, okunamayan kayıtların yerini alabilir.
+    if (saveApplications(data, true)) {
       clearFilters()
       setDialog(null)
       setBackupError('')
@@ -220,10 +222,9 @@ function App() {
           <div className="data-actions">
             <input ref={fileRef} type="file" accept=".json,application/json" className="visually-hidden"
               onChange={selectBackup} aria-label="JSON yedek dosyası seç" />
-            <button type="button" className="button text-button" onClick={() => fileRef.current?.click()}
-              disabled={Boolean(storageError)}>JSON içe aktar</button>
+            <button type="button" className="button text-button" onClick={() => fileRef.current?.click()}>JSON içe aktar</button>
             <button type="button" className="button text-button" onClick={exportBackup}
-              disabled={Boolean(initial.error)}>JSON dışa aktar</button>
+              disabled={Boolean(storageError)}>JSON dışa aktar</button>
           </div>
         </div>
         <div className="filters">
@@ -277,13 +278,14 @@ function App() {
     </Dialog>}
     {dialog?.type === 'delete' && <Dialog title="Başvuru silinsin mi?" onClose={() => setDialog(null)}>
       <p className="delete-copy"><strong>{dialog.application.company}</strong> başvurusu silinecek. Bu işlem geri alınamaz.</p>
+      {storageError && <p className="app-error" role="alert">{storageError}</p>}
       <div className="dialog-actions">
         <button type="button" className="button secondary" onClick={() => setDialog(null)}>Vazgeç</button>
         <button type="button" className="button danger" onClick={() => deleteApplication(dialog.application)}>Sil</button>
       </div>
     </Dialog>}
     {dialog?.type === 'import' && <Dialog title="Yedek geri yüklensin mi?" onClose={() => setDialog(null)}>
-      <p className="delete-copy">Mevcut {applications.length} başvurunun tamamı, seçilen yedekteki {dialog.data.length} başvuruyla değiştirilecek.</p>
+      <p className="delete-copy">Tarayıcıdaki mevcut kayıtlı verilerin tamamı, seçilen yedekteki {dialog.data.length} başvuruyla değiştirilecek. Bu işlem okunamayan kayıtları da etkiler.</p>
       {storageError && <p className="app-error" role="alert">{storageError}</p>}
       <div className="dialog-actions">
         <button type="button" className="button secondary" onClick={() => setDialog(null)}>Vazgeç</button>
