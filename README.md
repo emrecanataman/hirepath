@@ -11,12 +11,13 @@ HirePath, iş başvurularını kaydetmek ve başvuru sürecini tek ekrandan taki
 - Başvuru ekleme, listeleme, detay görüntüleme, düzenleme ve onayla silme
 - Şirket ve pozisyon araması, durum ve çalışma modeli filtreleri, tarihe göre sıralama
 - Başvuru durumlarından hesaplanan özet istatistikler
-- Açık ve koyu tema; masaüstü tablo ve mobil kart görünümü
+- Varsayılan açık tema ve kaydedilen koyu tema tercihi; yumuşak tema geçişleri ve azaltılmış hareket desteği
+- Manrope yazı tipi, SVG logo ve favicon; masaüstü tablo ve mobil kart görünümü
 - JSON dosyasıyla tüm başvuruları yedekleme ve onayla geri yükleme
 
 ## Kullanılan teknolojiler
 
-ReactJS, JavaScript ES6+, Vite, HTML5/JSX, Pure CSS, LocalStorage, JSON ve Git.
+ReactJS, JavaScript ES6+, Vite, HTML5/JSX, Pure CSS, LocalStorage, JSON ve Git. Tasarım kararları [DESIGN.md](DESIGN.md), ürün bağlamı [PRODUCT.md](PRODUCT.md) dosyasındadır.
 
 ## Ekran görüntüleri
 
@@ -56,6 +57,10 @@ src/constants/          Durum ve seçenek etiketleri
 src/applicationData.js  Veri doğrulama ve yerel kayıt yükleme
 src/App.jsx             Uygulama arayüzü ve etkileşimler
 src/styles.css          Açık/koyu tema ve responsive stiller
+src/redesign.css        Görsel kimlik ve mikro etkileşimler
+public/logo.svg         Logo ve favicon
+public/fonts/           Manrope yazı tipi ve OFL lisansı
+netlify.toml            Netlify build yapılandırması
 ```
 
 ## Veri saklama ve yedekleme
