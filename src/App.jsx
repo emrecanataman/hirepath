@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ApplicationForm from './components/ApplicationForm'
 import Dialog from './components/Dialog'
 import { loadApplications, localDate, STORAGE_KEY, validateBackup } from './applicationData'
@@ -76,12 +76,44 @@ function App() {
   const [storageError, setStorageError] = useState(initial.error)
   const [theme, setTheme] = useState(initialTheme)
   const [dialog, setDialog] = useState(null)
+  const [dialogClosing, setDialogClosing] = useState(false)
+  const closeTimer = useRef(null)
+  const closingRef = useRef(false)
   const [backupError, setBackupError] = useState('')
   const fileRef = useRef(null)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [workModelFilter, setWorkModelFilter] = useState('')
   const [sortOrder, setSortOrder] = useState('newest')
+
+  useEffect(() => () => clearTimeout(closeTimer.current), [])
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => document.querySelector('.app')?.classList.add('motion-ready'))
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  function openDialog(next) {
+    clearTimeout(closeTimer.current)
+    closingRef.current = false
+    setDialogClosing(false)
+    setDialog(next)
+  }
+
+  function closeDialog() {
+    if (closingRef.current) return
+    closingRef.current = true
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setDialog(null)
+      closingRef.current = false
+      return
+    }
+    setDialogClosing(true)
+    closeTimer.current = setTimeout(() => {
+      setDialog(null)
+      setDialogClosing(false)
+      closingRef.current = false
+    }, 180)
+  }
 
   function saveApplications(next, isRecovery = false) {
     if (storageError && !isRecovery) return false
@@ -97,20 +129,22 @@ function App() {
   }
 
   function saveApplication(application) {
+    if (closingRef.current) return
     const next = applications.some((item) => item.id === application.id)
       ? applications.map((item) => item.id === application.id ? application : item)
       : [...applications, application]
-    if (saveApplications(next)) setDialog(null)
+    if (saveApplications(next)) closeDialog()
   }
 
   function deleteApplication(application) {
-    if (saveApplications(applications.filter((item) => item.id !== application.id))) setDialog(null)
+    if (closingRef.current) return
+    if (saveApplications(applications.filter((item) => item.id !== application.id))) closeDialog()
   }
 
   const actions = {
-    onDetail: (application) => setDialog({ type: 'detail', application }),
-    onEdit: (application) => setDialog({ type: 'form', application }),
-    onDelete: (application) => setDialog({ type: 'delete', application }),
+    onDetail: (application) => openDialog({ type: 'detail', application }),
+    onEdit: (application) => openDialog({ type: 'form', application }),
+    onDelete: (application) => openDialog({ type: 'delete', application }),
   }
 
   // Özet tüm kayıtlardan hesaplanır; filtreler yalnızca görünür listeyi etkiler.
@@ -173,17 +207,18 @@ function App() {
         throw new Error('Dosya okunamadı.')
       }
       const data = validateBackup(JSON.parse(content))
-      setDialog({ type: 'import', data })
+      openDialog({ type: 'import', data })
     } catch (error) {
       setBackupError(`Yedek içe aktarılamadı: ${error instanceof SyntaxError ? 'Dosya geçerli JSON içermiyor.' : error.message}`)
     }
   }
 
   function importBackup(data) {
+    if (closingRef.current) return
     // Yalnızca doğrulanmış ve onaylanmış yedek, okunamayan kayıtların yerini alabilir.
     if (saveApplications(data, true)) {
       clearFilters()
-      setDialog(null)
+      closeDialog()
       setBackupError('')
     }
   }
@@ -200,7 +235,7 @@ function App() {
             aria-label={`${theme === 'light' ? 'Koyu' : 'Açık'} temaya geç`} aria-pressed={theme === 'dark'}>
             {theme === 'light' ? <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 15.7A8.5 8.5 0 0 1 8.3 4a8.5 8.5 0 1 0 11.7 11.7Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg> : <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.8"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>}
           </button>
-          <button type="button" className="button primary" onClick={() => setDialog({ type: 'form' })}
+          <button type="button" className="button primary" onClick={() => openDialog({ type: 'form' })}
             disabled={Boolean(storageError)}>+ Yeni Başvuru</button>
         </div>
       </div>
@@ -260,7 +295,7 @@ function App() {
             <h3>{applications.length ? 'Eşleşen başvuru bulunamadı' : 'Henüz başvuru yok'}</h3>
             <p>{applications.length ? 'Arama terimini veya filtreleri değiştirmeyi deneyin.' : 'İlk başvurunuzu ekleyerek takibe başlayın.'}</p>
             {!applications.length && <button type="button" className="button primary"
-              onClick={() => setDialog({ type: 'form' })} disabled={Boolean(storageError)}>Yeni Başvuru</button>}
+              onClick={() => openDialog({ type: 'form' })} disabled={Boolean(storageError)}>Yeni Başvuru</button>}
           </div>
         )}
       </section>
@@ -270,27 +305,27 @@ function App() {
       <a href="https://github.com/emrecanataman/hirepath" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.71c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.1-1.46-1.1-1.46-.91-.62.07-.61.07-.61 1 .07 1.52 1.03 1.52 1.03.89 1.52 2.33 1.08 2.9.83.09-.64.35-1.08.63-1.33-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02A9.6 9.6 0 0 1 12 6.98c.85 0 1.7.11 2.5.34 1.9-1.29 2.74-1.02 2.74-1.02.55 1.37.2 2.39.1 2.64.64.7 1.02 1.59 1.02 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.91.68 1.84v2.62c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>Kaynak kod</a>
     </div></footer>
     {dialog?.type === 'form' && <Dialog title={dialog.application ? 'Başvuruyu düzenle' : 'Yeni başvuru'}
-      onClose={() => setDialog(null)} className="form-dialog">
+      onClose={closeDialog} closing={dialogClosing} className="form-dialog">
       {storageError && <p className="app-error" role="alert">{storageError}</p>}
-      <ApplicationForm application={dialog.application} onClose={() => setDialog(null)} onSave={saveApplication} />
+      <ApplicationForm application={dialog.application} onClose={closeDialog} onSave={saveApplication} />
     </Dialog>}
-    {dialog?.type === 'detail' && <Dialog title="Başvuru detayı" onClose={() => setDialog(null)}>
+    {dialog?.type === 'detail' && <Dialog title="Başvuru detayı" onClose={closeDialog} closing={dialogClosing}>
       <ApplicationDetail application={dialog.application} />
-      <div className="dialog-actions"><button type="button" className="button secondary" onClick={() => setDialog(null)}>Kapat</button></div>
+      <div className="dialog-actions"><button type="button" className="button secondary" onClick={closeDialog}>Kapat</button></div>
     </Dialog>}
-    {dialog?.type === 'delete' && <Dialog title="Başvuru silinsin mi?" onClose={() => setDialog(null)}>
+    {dialog?.type === 'delete' && <Dialog title="Başvuru silinsin mi?" onClose={closeDialog} closing={dialogClosing}>
       <p className="delete-copy"><strong>{dialog.application.company}</strong> başvurusu silinecek. Bu işlem geri alınamaz.</p>
       {storageError && <p className="app-error" role="alert">{storageError}</p>}
       <div className="dialog-actions">
-        <button type="button" className="button secondary" onClick={() => setDialog(null)}>Vazgeç</button>
+        <button type="button" className="button secondary" onClick={closeDialog}>Vazgeç</button>
         <button type="button" className="button danger" onClick={() => deleteApplication(dialog.application)}>Sil</button>
       </div>
     </Dialog>}
-    {dialog?.type === 'import' && <Dialog title="Yedek geri yüklensin mi?" onClose={() => setDialog(null)}>
+    {dialog?.type === 'import' && <Dialog title="Yedek geri yüklensin mi?" onClose={closeDialog} closing={dialogClosing}>
       <p className="delete-copy">Tarayıcıdaki mevcut kayıtlı verilerin tamamı, seçilen yedekteki {dialog.data.length} başvuruyla değiştirilecek. Bu işlem okunamayan kayıtları da etkiler.</p>
       {storageError && <p className="app-error" role="alert">{storageError}</p>}
       <div className="dialog-actions">
-        <button type="button" className="button secondary" onClick={() => setDialog(null)}>Vazgeç</button>
+        <button type="button" className="button secondary" onClick={closeDialog}>Vazgeç</button>
         <button type="button" className="button primary" onClick={() => importBackup(dialog.data)}>Yedeği geri yükle</button>
       </div>
     </Dialog>}

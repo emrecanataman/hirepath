@@ -27,6 +27,8 @@ Tek aile Manrope, yerel font dosyasından yüklenir. Başlıklar belirgin ama ö
 
 Üstte marka ve ana işlem, ardından sayfa başlığı, beşli özet, filtre araçları ve başvuru listesi vardır. Masaüstünde tablo, dar ekranlarda kart görünümü kullanılır. Boş durumda ilk işlem açıkça gösterilir.
 
+Özet paneli tek bir ızgaradır. Beş hücrenin yatay iç boşluğu eşittir; başlıklar aynı satır yüksekliğini, sayılar tabular rakamları kullanır. Tablet görünümünde beş sütun korunur, mobilde iki sütuna geçilir ve uzun başlıklar hücre içinde kırılır.
+
 ## Elevation & Depth
 
 Ana ayrım zemin tonu ve sınırlarla yapılır. Modal dışındaki yüzeylerde gölge kullanılmaz; modal mevcut gölgesini korur.
@@ -38,6 +40,12 @@ Kontrollerde 7–9 piksel köşe yarıçapı; marka sembolünde 10 piksel kullan
 ## Components
 
 Başlık çubuğu, özet bandı, filtreler, tablo, mobil kart, form, detay ve onay pencereleri aynı renk değişkenlerini paylaşır. Tema düğmesi ay ve güneş SVG simgeleriyle çalışır. H biçimli yol oku logo ve favicon olarak aynı SVG dosyasını kullanır.
+
+Ok, H harfinin orta çizgisinden sağ üste yönelir; aynı SVG hem başlıkta hem favicon olarak kullanılır.
+
+## Motion
+
+Tema renkleri ilk boyamadan sonra 300 ms `ease-in-out` ile değişir. Ay ve güneş simgeleri 190 ms içinde hafifçe belirir. Butonların renk ve basma tepkisi 150 ms sürer. Native dialog ve arka planı 220 ms içinde açılır, 180 ms içinde kapanır; kapanış bitince React dialogu kaldırır ve odağı açan öğeye döndürür. Boş durum ve hata metni 180 ms içinde belirir. `prefers-reduced-motion: reduce` hareketleri kapatır ve dialog gecikmeden kapanır.
 
 ## Do's and Don'ts
 

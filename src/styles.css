@@ -172,9 +172,6 @@ a{
 .summary>div{
   padding:18px 20px
 }
-.summary>div:first-child{
-  padding-left:0
-}
 .summary>div+div{
   border-left:1px solid var(--line)
 }
