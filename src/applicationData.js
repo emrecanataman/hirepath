@@ -1,4 +1,4 @@
-import { platformOptions, statusOptions, workModelOptions } from './constants/options'
+import { platformOptions, statusOptions, workModelOptions } from './constants/options.js'
 
 export const STORAGE_KEY = 'hirepath-applications'
 export const fields = [

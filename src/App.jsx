@@ -1,12 +1,22 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import ApplicationForm from './components/ApplicationForm'
 import Dialog from './components/Dialog'
-import { loadApplications, STORAGE_KEY } from './applicationData'
+import { loadApplications, localDate, STORAGE_KEY, validateBackup } from './applicationData'
 import { labelFor, platformOptions, statusOptions, workModelOptions } from './constants/options'
 import './styles.css'
 
 const dateFormatter = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' })
 const displayDate = (value) => dateFormatter.format(new Date(`${value}T12:00:00`))
+
+function initialTheme() {
+  try {
+    const stored = localStorage.getItem('hirepath-theme')
+    if (stored === 'light' || stored === 'dark') return stored
+  } catch {
+    // Depolama kapalıysa sistem tercihiyle devam edilir.
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
 
 function Status({ value }) {
   return <span className={`status status-${value}`}>{labelFor(statusOptions, value)}</span>
@@ -62,8 +72,10 @@ function App() {
   const [initial] = useState(loadApplications)
   const [applications, setApplications] = useState(initial.applications)
   const [storageError, setStorageError] = useState(initial.error)
-  const [theme, setTheme] = useState('light')
+  const [theme, setTheme] = useState(initialTheme)
   const [dialog, setDialog] = useState(null)
+  const [backupError, setBackupError] = useState('')
+  const fileRef = useRef(null)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [workModelFilter, setWorkModelFilter] = useState('')
@@ -124,29 +136,160 @@ function App() {
     setSortOrder('newest')
   }
 
+  function changeTheme() {
+    const next = theme === 'light' ? 'dark' : 'light'
+    setTheme(next)
+    try {
+      localStorage.setItem('hirepath-theme', next)
+    } catch {
+      setBackupError('Tema tercihi kaydedilemedi; sonraki açılışta sistem teması kullanılacak.')
+    }
+  }
+
+  // Dışa aktarma her zaman filtrelenmemiş kayıtları içerir.
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(applications, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `hirepath-backup-${localDate()}.json`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  async function selectBackup(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setBackupError('')
+    try {
+      let content
+      try {
+        content = await file.text()
+      } catch {
+        throw new Error('Dosya okunamadı.')
+      }
+      const data = validateBackup(JSON.parse(content))
+      setDialog({ type: 'import', data })
+    } catch (error) {
+      setBackupError(`Yedek içe aktarılamadı: ${error instanceof SyntaxError ? 'Dosya geçerli JSON içermiyor.' : error.message}`)
+    }
+  }
+
+  function importBackup(data) {
+    if (saveApplications(data)) {
+      clearFilters()
+      setDialog(null)
+      setBackupError('')
+    }
+  }
+
   return <div className="app" data-theme={theme}>
     <a className="skip-link" href="#main">Ana içeriğe geç</a>
-    <header className="site-header"><div className="shell header-inner">
-      <div className="brand"><span className="brand-mark" aria-hidden="true">H</span><span>HirePath</span></div>
-      <div className="header-actions">
-        <button type="button" className="button secondary theme-button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label={`${theme === 'light' ? 'Koyu' : 'Açık'} temaya geç`} aria-pressed={theme === 'dark'}>{theme === 'light' ? 'Koyu tema' : 'Açık tema'}</button>
-        <button type="button" className="button primary" onClick={() => setDialog({ type: 'form' })} disabled={Boolean(storageError)}>+ Yeni Başvuru</button>
+    <header className="site-header">
+      <div className="shell header-inner">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">H</span><span>HirePath</span>
+        </div>
+        <div className="header-actions">
+          <button type="button" className="button secondary theme-button" onClick={changeTheme}
+            aria-label={`${theme === 'light' ? 'Koyu' : 'Açık'} temaya geç`} aria-pressed={theme === 'dark'}>
+            {theme === 'light' ? 'Koyu tema' : 'Açık tema'}
+          </button>
+          <button type="button" className="button primary" onClick={() => setDialog({ type: 'form' })}
+            disabled={Boolean(storageError)}>+ Yeni Başvuru</button>
+        </div>
       </div>
-    </div></header>
+    </header>
     <main id="main" className="shell main-content">
-      <div className="page-heading"><div><h1>Başvurularım</h1><p>İş arama sürecinizi tek yerden takip edin.</p></div><span className="stage-label">Tasarım önizlemesi · Aşama 01</span></div>
+      <div className="page-heading">
+        <div><h1>Başvurularım</h1><p>İş arama sürecinizi tek yerden takip edin.</p></div>
+      </div>
       {storageError && <p className="app-error" role="alert">{storageError}</p>}
-      <section className="summary" aria-label="Başvuru özeti"><div><span>Toplam Başvuru</span><strong>{stats.total}</strong></div><div><span>Yanıt Bekleyen</span><strong>{stats.waiting}</strong></div><div><span>Mülakat</span><strong>{stats.interview}</strong></div><div><span>Teklif Alınan</span><strong>{stats.offer}</strong></div><div><span>Olumsuz Sonuçlanan</span><strong>{stats.rejected}</strong></div></section>
+      {backupError && <p className="app-error" role="alert">{backupError}</p>}
+      <section className="summary" aria-label="Başvuru özeti">
+        <div><span>Toplam Başvuru</span><strong>{stats.total}</strong></div>
+        <div><span>Yanıt Bekleyen</span><strong>{stats.waiting}</strong></div>
+        <div><span>Mülakat</span><strong>{stats.interview}</strong></div>
+        <div><span>Teklif Alınan</span><strong>{stats.offer}</strong></div>
+        <div><span>Olumsuz Sonuçlanan</span><strong>{stats.rejected}</strong></div>
+      </section>
       <section className="applications-section" aria-labelledby="list-heading">
-        <div className="section-heading"><div><h2 id="list-heading">Başvuru listesi</h2><p>Örnek başvurular tasarım incelemesi içindir.</p></div><div className="data-actions"><button type="button" className="button text-button" disabled>JSON içe aktar</button><button type="button" className="button text-button" disabled>JSON dışa aktar</button></div></div>
-        <div className="filters"><label className="field search-field">Şirket veya pozisyon ara<input type="search" placeholder="Örn. React geliştirici" value={search} onChange={(event) => setSearch(event.target.value)} /></label><label className="field">Durum<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="">Tüm durumlar</option>{statusOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><label className="field">Çalışma modeli<select value={workModelFilter} onChange={(event) => setWorkModelFilter(event.target.value)}><option value="">Tüm modeller</option>{workModelOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><label className="field">Tarihe göre sırala<select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}><option value="newest">En yeni önce</option><option value="oldest">En eski önce</option></select></label><button type="button" className="button text-button clear-button" onClick={clearFilters}>Temizle</button></div>
-        {visibleApplications.length ? <ApplicationList applications={visibleApplications} actions={actions} /> : <div className="empty-state"><h3>{applications.length ? 'Eşleşen başvuru bulunamadı' : 'Henüz başvuru yok'}</h3><p>{applications.length ? 'Arama terimini veya filtreleri değiştirmeyi deneyin.' : 'İlk başvurunuzu ekleyerek takibe başlayın.'}</p>{!applications.length && <button type="button" className="button primary" onClick={() => setDialog({ type: 'form' })} disabled={Boolean(storageError)}>Yeni Başvuru</button>}</div>}
+        <div className="section-heading">
+          <h2 id="list-heading">Başvuru listesi</h2>
+          <div className="data-actions">
+            <input ref={fileRef} type="file" accept=".json,application/json" className="visually-hidden"
+              onChange={selectBackup} aria-label="JSON yedek dosyası seç" />
+            <button type="button" className="button text-button" onClick={() => fileRef.current?.click()}
+              disabled={Boolean(storageError)}>JSON içe aktar</button>
+            <button type="button" className="button text-button" onClick={exportBackup}
+              disabled={Boolean(initial.error)}>JSON dışa aktar</button>
+          </div>
+        </div>
+        <div className="filters">
+          <label className="field search-field">Şirket veya pozisyon ara
+            <input type="search" placeholder="Örn. React geliştirici" value={search}
+              onChange={(event) => setSearch(event.target.value)} />
+          </label>
+          <label className="field">Durum
+            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+              <option value="">Tüm durumlar</option>
+              {statusOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>
+          <label className="field">Çalışma modeli
+            <select value={workModelFilter} onChange={(event) => setWorkModelFilter(event.target.value)}>
+              <option value="">Tüm modeller</option>
+              {workModelOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>
+          <label className="field">Tarihe göre sırala
+            <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}>
+              <option value="newest">En yeni önce</option><option value="oldest">En eski önce</option>
+            </select>
+          </label>
+          <button type="button" className="button text-button clear-button" onClick={clearFilters}>Temizle</button>
+        </div>
+        {visibleApplications.length ? (
+          <ApplicationList applications={visibleApplications} actions={actions} />
+        ) : (
+          <div className="empty-state">
+            <h3>{applications.length ? 'Eşleşen başvuru bulunamadı' : 'Henüz başvuru yok'}</h3>
+            <p>{applications.length ? 'Arama terimini veya filtreleri değiştirmeyi deneyin.' : 'İlk başvurunuzu ekleyerek takibe başlayın.'}</p>
+            {!applications.length && <button type="button" className="button primary"
+              onClick={() => setDialog({ type: 'form' })} disabled={Boolean(storageError)}>Yeni Başvuru</button>}
+          </div>
+        )}
       </section>
     </main>
-    <footer className="site-footer"><div className="shell footer-inner"><span>HirePath · Eğitim ve portföy projesi</span><span>GitHub bağlantısı yayınlandığında eklenecek.</span></div></footer>
-    {dialog?.type === 'form' && <Dialog title={dialog.application ? 'Başvuruyu düzenle' : 'Yeni başvuru'} onClose={() => setDialog(null)} className="form-dialog"><ApplicationForm application={dialog.application} onClose={() => setDialog(null)} onSave={saveApplication} /></Dialog>}
-    {dialog?.type === 'detail' && <Dialog title="Başvuru detayı" onClose={() => setDialog(null)}><ApplicationDetail application={dialog.application} /><div className="dialog-actions"><button type="button" className="button secondary" onClick={() => setDialog(null)}>Kapat</button></div></Dialog>}
-    {dialog?.type === 'delete' && <Dialog title="Başvuru silinsin mi?" onClose={() => setDialog(null)}><p className="delete-copy"><strong>{dialog.application.company}</strong> başvurusu silinecek. Bu işlem geri alınamaz.</p><div className="dialog-actions"><button type="button" className="button secondary" onClick={() => setDialog(null)}>Vazgeç</button><button type="button" className="button danger" onClick={() => deleteApplication(dialog.application)}>Sil</button></div></Dialog>}
+    <footer className="site-footer"><div className="shell footer-inner">
+      <span>HirePath · Eğitim ve portföy projesi</span>
+      <span>GitHub bağlantısı yayınlandığında eklenecek.</span>
+    </div></footer>
+    {dialog?.type === 'form' && <Dialog title={dialog.application ? 'Başvuruyu düzenle' : 'Yeni başvuru'}
+      onClose={() => setDialog(null)} className="form-dialog">
+      {storageError && <p className="app-error" role="alert">{storageError}</p>}
+      <ApplicationForm application={dialog.application} onClose={() => setDialog(null)} onSave={saveApplication} />
+    </Dialog>}
+    {dialog?.type === 'detail' && <Dialog title="Başvuru detayı" onClose={() => setDialog(null)}>
+      <ApplicationDetail application={dialog.application} />
+      <div className="dialog-actions"><button type="button" className="button secondary" onClick={() => setDialog(null)}>Kapat</button></div>
+    </Dialog>}
+    {dialog?.type === 'delete' && <Dialog title="Başvuru silinsin mi?" onClose={() => setDialog(null)}>
+      <p className="delete-copy"><strong>{dialog.application.company}</strong> başvurusu silinecek. Bu işlem geri alınamaz.</p>
+      <div className="dialog-actions">
+        <button type="button" className="button secondary" onClick={() => setDialog(null)}>Vazgeç</button>
+        <button type="button" className="button danger" onClick={() => deleteApplication(dialog.application)}>Sil</button>
+      </div>
+    </Dialog>}
+    {dialog?.type === 'import' && <Dialog title="Yedek geri yüklensin mi?" onClose={() => setDialog(null)}>
+      <p className="delete-copy">Mevcut {applications.length} başvurunun tamamı, seçilen yedekteki {dialog.data.length} başvuruyla değiştirilecek.</p>
+      {storageError && <p className="app-error" role="alert">{storageError}</p>}
+      <div className="dialog-actions">
+        <button type="button" className="button secondary" onClick={() => setDialog(null)}>Vazgeç</button>
+        <button type="button" className="button primary" onClick={() => importBackup(dialog.data)}>Yedeği geri yükle</button>
+      </div>
+    </Dialog>}
   </div>
 }
 
