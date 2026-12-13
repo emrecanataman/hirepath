@@ -4,6 +4,8 @@ HirePath, iş başvurularını kaydetmek ve başvuru sürecini tek ekrandan taki
 
 **Canlı uygulama:** Yayın bağlantısı henüz eklenmedi.
 
+**GitHub deposu:** [github.com/emrecanataman/hirepath](https://github.com/emrecanataman/hirepath)
+
 ## Özellikler
 
 - Başvuru ekleme, listeleme, detay görüntüleme, düzenleme ve onayla silme

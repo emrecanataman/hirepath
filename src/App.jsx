@@ -265,7 +265,7 @@ function App() {
     </main>
     <footer className="site-footer"><div className="shell footer-inner">
       <span>HirePath · Eğitim ve portföy projesi</span>
-      <span>GitHub bağlantısı yayınlandığında eklenecek.</span>
+      <a href="https://github.com/emrecanataman/hirepath" target="_blank" rel="noopener noreferrer">GitHub deposu</a>
     </div></footer>
     {dialog?.type === 'form' && <Dialog title={dialog.application ? 'Başvuruyu düzenle' : 'Yeni başvuru'}
       onClose={() => setDialog(null)} className="form-dialog">
